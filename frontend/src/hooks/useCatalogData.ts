@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useCatalogStore } from "../store";
 import type { CatalogFilters } from "../types";
-import { matches, sortRecords } from "../utils";
+import { matches } from "../utils";
 
 export function useCatalogData() {
 	const manifest = useCatalogStore((state) => state.manifest);
@@ -10,37 +10,29 @@ export function useCatalogData() {
 	const isLoading = useCatalogStore((state) => state.isLoading);
 	const isLoadingAll = useCatalogStore((state) => state.isLoadingAll);
 	const error = useCatalogStore((state) => state.error);
-	const loadedChunks = useCatalogStore((state) => state.loadedChunks);
 	const loadManifest = useCatalogStore((state) => state.loadManifest);
-	const loadAllChunks = useCatalogStore((state) => state.loadAllChunks);
+
 	const setFilter = useCatalogStore((state) => state.setFilter);
 
 	useEffect(() => {
 		void loadManifest();
 	}, [loadManifest]);
 
-	// Filtering and filter options must be based on the complete catalog. The
-	// first chunks are only a rendering/loading optimization, not a data limit.
-	useEffect(() => {
-		if (manifest && loadedChunks.size < manifest.chunkCount) {
-			void loadAllChunks();
-		}
-	}, [manifest, loadedChunks.size, loadAllChunks]);
-
 	const visibleRecords = useMemo(
-		() =>
-			sortRecords(
-				records.filter((record) => matches(record, filters)),
-				filters.sort,
-			),
+		() => records.filter((record) => matches(record, filters)),
 		[records, filters],
 	);
-
 	const categoryRecords = useMemo(
 		() => records.filter((record) => matches(record, filters, ["category"])),
 		[records, filters],
 	);
 
+	const owners = useMemo(() => {
+		const counts = new Map<string, number>();
+		for (const { owner } of records)
+			counts.set(owner, (counts.get(owner) ?? 0) + 1);
+		return [...counts].sort(([a], [b]) => a.localeCompare(b));
+	}, [records]);
 	const filterOptions = (key: "language" | "license") =>
 		Array.from(new Set(records.map((record) => record[key] ?? "__none__")))
 			.sort()
@@ -55,6 +47,7 @@ export function useCatalogData() {
 	) => setFilter(key, value);
 
 	return {
+		owners,
 		manifest,
 		filters,
 		visibleRecords,

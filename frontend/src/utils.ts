@@ -1,4 +1,4 @@
-import type { CatalogFilters, ClassifiedStarRecord, SortOption } from "./types";
+import type { CatalogFilters, ClassifiedStarRecord } from "./types";
 
 export const formatNumber = (value: number): string =>
 	new Intl.NumberFormat().format(value);
@@ -8,20 +8,12 @@ export const formatDate = (value: string | null): string =>
 		? new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" })
 		: "Unknown";
 
-export const formatRelative = (value: string | null): string => {
-	if (!value) return "unknown";
-	const days = Math.max(
-		0,
-		Math.round((Date.now() - new Date(value).getTime()) / 86_400_000),
-	);
-	return days === 0 ? "today" : `${days}d ago`;
-};
-
 export function matches(
 	record: ClassifiedStarRecord,
 	filters: CatalogFilters,
 	excluded: string[] = [],
 ): boolean {
+	if (filters.owner && record.owner !== filters.owner) return false;
 	const query = filters.query.trim().toLowerCase();
 	if (
 		!excluded.includes("category") &&
@@ -76,31 +68,4 @@ export function matches(
 		return false;
 	}
 	return true;
-}
-
-export function sortRecords(
-	records: ClassifiedStarRecord[],
-	sort: SortOption,
-): ClassifiedStarRecord[] {
-	return [...records].sort((left, right) => {
-		if (sort === "stars-desc") {
-			return (
-				right.stargazersCount - left.stargazersCount ||
-				left.fullName.localeCompare(right.fullName)
-			);
-		}
-		if (sort === "updated-desc") {
-			return (
-				(right.updatedAt ?? "").localeCompare(left.updatedAt ?? "") ||
-				left.fullName.localeCompare(right.fullName)
-			);
-		}
-		if (sort === "name-asc") {
-			return left.fullName.localeCompare(right.fullName);
-		}
-		return (
-			(right.starredAt ?? "").localeCompare(left.starredAt ?? "") ||
-			left.fullName.localeCompare(right.fullName)
-		);
-	});
 }

@@ -11,14 +11,11 @@ const INITIAL_CHUNKS = 2;
 type CatalogState = {
 	manifest: CatalogManifest | null;
 	records: ClassifiedStarRecord[];
-	loadedChunks: Set<number>;
 	filters: CatalogFilters;
 	isLoading: boolean;
 	isLoadingAll: boolean;
 	error: string | null;
 	loadManifest: () => Promise<void>;
-	loadNextChunks: (count?: number) => Promise<void>;
-	loadAllChunks: () => Promise<void>;
 	setFilter: <T extends keyof CatalogFilters>(
 		key: T,
 		value: CatalogFilters[T],
@@ -44,79 +41,49 @@ function chunkPath(index: number): string {
 export const useCatalogStore = create<CatalogState>((set, get) => ({
 	manifest: null,
 	records: [],
-	loadedChunks: new Set(),
 	filters: {
 		query: "",
 		category: ALL,
 		language: ALL,
 		license: ALL,
-		sort: "starred-desc",
+		owner: "",
 		visibility: "all",
 	},
-	isLoading: true,
+	isLoading: false,
 	isLoadingAll: false,
 	error: null,
 	loadManifest: async () => {
+		if (get().isLoading) return;
 		set({ isLoading: true, error: null });
 		try {
 			const manifest = await fetchJson<CatalogManifest>("./data/catalog.json");
 			document.title = manifest.seo?.title ?? manifest.title;
-			set({ manifest });
-			await get().loadNextChunks(Math.min(INITIAL_CHUNKS, manifest.chunkCount));
+			set({ manifest, records: [] });
+			// Render the first batch while the rest of the catalog downloads.
+			for (let start = 1; start <= manifest.chunkCount; ) {
+				const count =
+					start === 1
+						? Math.min(INITIAL_CHUNKS, manifest.chunkCount)
+						: manifest.chunkCount - start + 1;
+				const chunks = await Promise.all(
+					Array.from({ length: count }, (_, i) =>
+						fetchJson<{ items: ClassifiedStarRecord[] }>(chunkPath(start + i)),
+					),
+				);
+				start += count;
+				set((state) => ({
+					records: state.records.concat(chunks.flatMap((chunk) => chunk.items)),
+					isLoadingAll: start <= manifest.chunkCount,
+				}));
+			}
 		} catch (error) {
 			set({
 				error:
 					error instanceof Error ? error.message : "Unable to load catalog.",
 			});
 		} finally {
-			set({ isLoading: false });
+			set({ isLoading: false, isLoadingAll: false });
 		}
-	},
-	loadNextChunks: async (count = 1) => {
-		const { manifest } = get();
-		if (!manifest) return;
-		set({ isLoading: true, error: null });
-		try {
-			const nextIndexes = Array.from(
-				{ length: manifest.chunkCount },
-				(_, index) => index + 1,
-			)
-				.filter((index) => !get().loadedChunks.has(index))
-				.slice(0, count);
-			if (nextIndexes.length === 0) return;
-
-			const chunks = await Promise.all(
-				nextIndexes.map((index) =>
-					fetchJson<{ items: ClassifiedStarRecord[] }>(chunkPath(index)),
-				),
-			);
-			const existingIds = new Set(get().records.map((record) => record.id));
-			const records = [
-				...get().records,
-				...chunks
-					.flatMap((chunk) => chunk.items)
-					.filter((record) => !existingIds.has(record.id)),
-			];
-			const loadedChunks = new Set(get().loadedChunks);
-			for (const index of nextIndexes) loadedChunks.add(index);
-			set({ records, loadedChunks });
-		} catch (error) {
-			set({
-				error:
-					error instanceof Error
-						? error.message
-						: "Unable to load repositories.",
-			});
-		} finally {
-			set({ isLoading: false });
-		}
-	},
-	loadAllChunks: async () => {
-		if (get().isLoadingAll) return;
-		set({ isLoadingAll: true });
-		const manifest = get().manifest;
-		if (manifest) await get().loadNextChunks(manifest.chunkCount);
-		set({ isLoadingAll: false });
 	},
 	setFilter: (key, value) =>
 		set((state) => ({ filters: { ...state.filters, [key]: value } })),

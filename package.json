@@ -12,8 +12,9 @@
 		"check": "bun run typecheck && bunx --bun @biomejs/biome check --write ."
 	},
 	"dependencies": {
-		"@tanstack/react-virtual": "^3.14.9",
+		"@tanstack/react-table": "^8.21.3",
 		"@vitejs/plugin-react": "^6.0.5",
+		"lucide-react": "^1.93.0",
 		"react": "^19.2.8",
 		"react-dom": "^19.2.8",
 		"zustand": "^5.0.14"

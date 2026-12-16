@@ -22,10 +22,10 @@
 	"site": {
 		"title": "My Stars Atlas",
 		"url": "https://sametcn99.github.io/my-stars-atlas",
-		"heroDescription": "Explore starred repositories with progressive chunk loading, category-first browsing, debounced search, and a tailored dark interface.",
+		"heroDescription": "Search, filter and sort starred repositories in a responsive table.",
 		"profileLinkLabel": "GitHub Profile",
 		"seo": {
-			"description": "Browse starred GitHub repositories with progressive loading, category sections, search, filters, and sorting.",
+			"description": "Browse starred GitHub repositories with a sortable table, category filters and search.",
 			"ogDescription": "A searchable, installable catalog of starred repositories with progressive chunk loading and category-first browsing.",
 			"twitterDescription": "Explore starred repositories by category, language, popularity, and recency without loading the whole dataset upfront."
 		},

@@ -4,12 +4,6 @@ export type {
 	ClassifiedStarRecord,
 } from "../../src/types.ts";
 
-export type SortOption =
-	| "starred-desc"
-	| "stars-desc"
-	| "updated-desc"
-	| "name-asc";
-
 export type VisibilityOption = "all" | "active" | "archived";
 
 export type CatalogFilters = {
@@ -17,6 +11,6 @@ export type CatalogFilters = {
 	category: string;
 	language: string;
 	license: string;
-	sort: SortOption;
+	owner: string;
 	visibility: VisibilityOption;
 };
